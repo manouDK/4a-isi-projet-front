@@ -129,3 +129,42 @@ async function loginUser(username, password) {
         body: { username: username, password: password }
     });
 }
+
+// Faux mot de passe pour tester l'affichage. Le vrai est généré par le back :
+// le front ne doit jamais pouvoir choisir le mot de passe d'un compte.
+function mockGeneratePassword() {
+    const characters = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let password = "";
+    for (let i = 0; i < 10; i++) {
+        password += characters[Math.floor(Math.random() * characters.length)];
+    }
+    return password;
+}
+
+// Imite les réponses du back : 422 si nom vide, 409 si nom déjà pris.
+function mockRegister(username) {
+    if (username === "") {
+        throw new Error("Le nom d'utilisateur est obligatoire.");
+    }
+    const alreadyTaken = MOCK_USERS.some((candidate) => candidate.username === username);
+    if (alreadyTaken) {
+        throw new Error("Ce nom d'utilisateur est déjà pris.");
+    }
+
+    const password = mockGeneratePassword();
+    // Ajout en mémoire seulement : il sera perdu au prochain rechargement de page
+    MOCK_USERS.push({ username: username, password: password, role: "user", blocked: false });
+    return { username: username, password: password };
+}
+
+// Route proposée POST /api/users : à confirmer dans docs/API.md
+// Réponse attendue (201) : { "username": "...", "password": "..." }
+async function registerUser(username) {
+    if (USE_MOCK) {
+        return mockRegister(username);
+    }
+    return await request("/users", {
+        method: "POST",
+        body: { username: username }
+    });
+}

@@ -21,6 +21,12 @@
     box-sizing: border-box;
 }
 
+/* Sans !important, un "display: flex" (ex. .form) l'emporte sur l'attribut hidden
+   et l'élément reste visible alors que le JS l'a masqué. */
+[hidden] {
+    display: none !important;
+}
+
 /* Styles globaux */
 body {
     margin: 0;
@@ -275,4 +281,32 @@ h3 {
 .button:disabled {
     opacity: 0.6;
     cursor: wait;
+}
+
+/* Encadré du mot de passe généré (register.html) : il ne doit pas passer inaperçu */
+.password-box {
+    max-width: 28rem;
+    padding: var(--space);
+    border: 2px solid var(--color-primary);
+    border-radius: var(--radius);
+    background-color: var(--color-primary-light);
+}
+
+.password-box h2 {
+    margin-top: 0;
+}
+
+/* Police à chasse fixe : chaque caractère est bien distinct, plus facile à recopier */
+.generated-password {
+    display: block;
+    padding: 0.75rem;
+    border: 1px dashed var(--color-primary);
+    border-radius: var(--radius);
+    background-color: var(--color-surface);
+    font-family: "Courier New", monospace;
+    font-size: 1.5rem;
+    letter-spacing: 0.1em;
+    text-align: center;
+    user-select: all;          /* un clic sélectionne tout le mot de passe */
+    overflow-wrap: anywhere;   /* évite de dépasser sur un écran de téléphone */
 }
