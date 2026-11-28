@@ -31,6 +31,7 @@ async function handleRegister(event) {
     event.preventDefault();
 
     const username = registerForm.elements.username.value.trim();
+    const name = registerForm.elements["display-name"].value.trim();
     const submitButton = registerForm.querySelector("button[type=submit]");
 
     // État « chargement »
@@ -39,7 +40,7 @@ async function handleRegister(event) {
     registerStatus.textContent = "Création du compte en cours…";
 
     try {
-        const result = await registerUser(username);
+        const result = await registerUser(username, name);
         registerStatus.textContent = "";
         showGeneratedPassword(result);
     } catch (error) {
