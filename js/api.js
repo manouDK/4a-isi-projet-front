@@ -76,10 +76,6 @@ async function request(path, options = {}) {
     return await response.json();
 }
 
-async function getHealth() {
-    return await request("/health");
-}
-
 // Route supposée GET /api/products : à confirmer dans docs/API.md
 async function getProducts() {
     if (USE_MOCK) {
