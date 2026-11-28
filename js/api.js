@@ -202,3 +202,99 @@ async function changePassword(oldPassword, newPassword) {
         body: { old_password: oldPassword, new_password: newPassword }
     });
 }
+
+// Données fictives calquées sur la table "closure" de schema.sql.
+const MOCK_CLOSURES = [
+    { id_closure: "C1", closure_date: "2026-12-02", reason: "Inventaire" },
+    { id_closure: "C2", closure_date: "2026-12-25", reason: "Noël" }
+];
+
+// Route proposée GET /api/closures : à confirmer dans docs/API.md
+async function getClosures() {
+    if (USE_MOCK) {
+        return MOCK_CLOSURES;
+    }
+    return await request("/closures");
+}
+
+// Commandes fictives créées pendant la visite (perdues au rechargement).
+const MOCK_ORDERS = [];
+
+// Date du jour au format AAAA-MM-JJ, en heure locale.
+// toISOString() donnerait la date en UTC : la veille, la nuit, pour un fuseau en avance.
+function mockToday() {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return now.getFullYear() + "-" + month + "-" + day;
+}
+
+// Renvoie l'article commandé (produit ou menu) ou lève l'erreur que renverrait le back (404 / 409).
+function mockFindOrderable(pickupDate, productId, menuId) {
+    if (productId !== undefined) {
+        const product = MOCK_PRODUCTS.find((candidate) => candidate.id_product === productId);
+        if (product === undefined) {
+            throw new Error("Produit introuvable.");
+        }
+        if (product.availability === 0 || product.stock === 0) {
+            throw new Error("Ce produit n'est pas disponible.");
+        }
+        return product;
+    }
+
+    const menu = MOCK_MENUS.find((candidate) => candidate.id_menu === menuId);
+    if (menu === undefined) {
+        throw new Error("Menu introuvable.");
+    }
+    if (menu.availability === 0) {
+        throw new Error("Ce menu n'est pas disponible.");
+    }
+    // Les dates AAAA-MM-JJ se comparent correctement comme du texte
+    if (menu.start_date !== null && (pickupDate < menu.start_date || pickupDate > menu.end_date)) {
+        throw new Error("Ce menu n'est pas proposé à cette date.");
+    }
+    return menu;
+}
+
+// Imite les réponses du back : 422 si date absente ou passée, 409 si fermé ou indisponible.
+function mockCreateOrder(pickupDate, productId, menuId) {
+    if (pickupDate === "") {
+        throw new Error("Choisissez une date de retrait.");
+    }
+    const today = mockToday();
+    if (pickupDate <= today) {
+        throw new Error("Les commandes se font à l'avance : choisissez une date à partir de demain.");
+    }
+    const closure = MOCK_CLOSURES.find((candidate) => candidate.closure_date === pickupDate);
+    if (closure !== undefined) {
+        throw new Error("Fermé ce jour-là (" + closure.reason + ").");
+    }
+
+    const item = mockFindOrderable(pickupDate, productId, menuId);
+    const order = {
+        id_order: MOCK_ORDERS.length + 1,
+        order_date: today,
+        pickup_date: pickupDate,
+        unit_price: item.price,
+        status: "RESERVED",
+        id_product: productId === undefined ? null : productId,
+        id_menu: menuId === undefined ? null : menuId,
+        name: item.name
+    };
+    MOCK_ORDERS.push(order);
+    return order;
+}
+
+// Route proposée POST /api/orders : à confirmer dans docs/API.md
+// Une commande = un produit OU un menu (contrainte CHECK de customer_order).
+// Le prix n'est pas envoyé : c'est le back qui le fixe, le front ne doit pas pouvoir le choisir.
+// item = { id_product: "P1" } ou { id_menu: "M1" } ; réponse attendue (201) : la commande créée.
+async function createOrder(pickupDate, item) {
+    if (USE_MOCK) {
+        return mockCreateOrder(pickupDate, item.id_product, item.id_menu);
+    }
+    return await request("/orders", {
+        method: "POST",
+        body: { pickup_date: pickupDate, ...item }
+    });
+}
