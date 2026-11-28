@@ -168,3 +168,37 @@ async function registerUser(username) {
         body: { username: username }
     });
 }
+
+// Imite les réponses du back : 401 si l'ancien mot de passe est faux, 422 si le nouveau est invalide.
+function mockChangePassword(oldPassword, newPassword) {
+    // getCurrentUser() vient de auth.js : en mode fictif, on retrouve le compte par son nom
+    const currentUser = getCurrentUser();
+    const user = MOCK_USERS.find((candidate) => candidate.username === currentUser.username);
+
+    if (user === undefined || user.password !== oldPassword) {
+        throw new Error("Le mot de passe actuel est incorrect.");
+    }
+    if (newPassword.length < 8) {
+        throw new Error("Le nouveau mot de passe doit contenir au moins 8 caractères.");
+    }
+    if (newPassword === oldPassword) {
+        throw new Error("Le nouveau mot de passe doit être différent de l'actuel.");
+    }
+
+    // Modifié en mémoire seulement : perdu au prochain rechargement de page
+    user.password = newPassword;
+    return null;
+}
+
+// Route proposée PATCH /api/users/me/password : à confirmer dans docs/API.md
+// "me" = l'utilisateur du token : le front n'envoie jamais de nom, on ne peut changer que son propre mot de passe.
+// Réponse attendue : 204 (pas de contenu).
+async function changePassword(oldPassword, newPassword) {
+    if (USE_MOCK) {
+        return mockChangePassword(oldPassword, newPassword);
+    }
+    return await request("/users/me/password", {
+        method: "PATCH",
+        body: { old_password: oldPassword, new_password: newPassword }
+    });
+}
