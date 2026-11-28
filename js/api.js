@@ -141,10 +141,14 @@ function mockGeneratePassword() {
     return password;
 }
 
-// Imite les réponses du back : 422 si nom vide, 409 si nom déjà pris.
-function mockRegister(username) {
+// Imite les réponses du back : 422 si un champ est vide, 409 si nom déjà pris.
+function mockRegister(username, name) {
     if (username === "") {
         throw new Error("Le nom d'utilisateur est obligatoire.");
+    }
+    // name est NOT NULL dans la table user : le back le refusera vide
+    if (name === "") {
+        throw new Error("Le nom affiché est obligatoire.");
     }
     const alreadyTaken = MOCK_USERS.some((candidate) => candidate.username === username);
     if (alreadyTaken) {
@@ -153,19 +157,20 @@ function mockRegister(username) {
 
     const password = mockGeneratePassword();
     // Ajout en mémoire seulement : il sera perdu au prochain rechargement de page
-    MOCK_USERS.push({ username: username, password: password, role: "user", blocked: false });
+    MOCK_USERS.push({ username: username, name: name, password: password, role: "user", blocked: false });
     return { username: username, password: password };
 }
 
 // Route proposée POST /api/users : à confirmer dans docs/API.md
+// username = id_user (identifiant de connexion), name = nom affiché (colonne NOT NULL de user).
 // Réponse attendue (201) : { "username": "...", "password": "..." }
-async function registerUser(username) {
+async function registerUser(username, name) {
     if (USE_MOCK) {
-        return mockRegister(username);
+        return mockRegister(username, name);
     }
     return await request("/users", {
         method: "POST",
-        body: { username: username }
+        body: { username: username, name: name }
     });
 }
 
