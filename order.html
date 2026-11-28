@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pol-eat-heck - Commander</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <script src="js/api.js" defer></script>
+    <script src="js/auth.js" defer></script>
+    <script src="js/pages/order.js" defer></script>
+</head>
+<body>
+    <header class="site-header">
+        <a href="index.html" class="logo">Pol-eat-heck</a>
+
+        <nav aria-label="Navigation principale">
+            <ul class="nav-links">
+                <li><a href="index.html">Catalogue</a></li>
+                <li data-role="guest"><a href="login.html">Connexion</a></li>
+                <li data-role="guest"><a href="register.html">Créer un compte</a></li>
+                <li data-role="logged" hidden><a href="order.html" aria-current="page">Commander</a></li>
+                <li data-role="logged" hidden><a href="my-orders.html">Mes commandes</a></li>
+                <li data-role="logged" hidden><a href="account.html">Mon compte</a></li>
+                <li data-role="admin" hidden><a href="admin-products.html">Produits</a></li>
+                <li data-role="admin" hidden><a href="admin-menus.html">Menus</a></li>
+                <li data-role="admin" hidden><a href="admin-closures.html">Fermetures</a></li>
+                <li data-role="admin" hidden><a href="admin-users.html">Comptes</a></li>
+                <li data-role="logged" hidden><button type="button" id="logout-button" class="nav-button">Déconnexion</button></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <h1>Commander</h1>
+        <p>Réservez à l'avance un produit ou un menu. Le paiement se fait sur place, au retrait.</p>
+
+        <form id="order-form" class="form">
+            <!-- La valeur d'un input date est déjà au format AAAA-MM-JJ attendu par l'API -->
+            <div class="form-field">
+                <label for="pickup-date">Date de retrait</label>
+                <input type="date" id="pickup-date" name="pickup-date" required>
+            </div>
+
+            <!-- Les groupes sont remplis par le JS avec les articles disponibles -->
+            <div class="form-field">
+                <label for="order-item">Article</label>
+                <select id="order-item" name="order-item" required>
+                    <option value="">Choisir un produit ou un menu</option>
+                    <optgroup label="Produits" id="product-options"></optgroup>
+                    <optgroup label="Menus" id="menu-options"></optgroup>
+                </select>
+            </div>
+
+            <p id="order-status" class="status" role="status"></p>
+
+            <button type="submit" class="button">Réserver</button>
+        </form>
+
+        <section aria-labelledby="closures-title">
+            <h2 id="closures-title">Jours de fermeture</h2>
+            <p id="closures-status" class="status" role="status"></p>
+            <ul id="closure-list"></ul>
+        </section>
+
+        <!-- Modèle d'une ligne : cloné puis rempli avec textContent (jamais innerHTML) -->
+        <template id="closure-template">
+            <li><time class="closure-date"></time> : <span class="closure-reason"></span></li>
+        </template>
+    </main>
+
+    <footer class="site-footer">
+        <p>Pol-eat-heck · commande à l'avance, paiement sur place</p>
+    </footer>
+</body>
+</html>
