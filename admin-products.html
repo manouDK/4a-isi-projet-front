@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pol-eat-heck - Produits (admin)</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <script src="js/api.js" defer></script>
+    <script src="js/auth.js" defer></script>
+    <script src="js/pages/admin-products.js" defer></script>
+</head>
+<body>
+    <header class="site-header">
+        <a href="index.html" class="logo">Pol-eat-heck</a>
+
+        <nav aria-label="Navigation principale">
+            <ul class="nav-links">
+                <li><a href="index.html">Catalogue</a></li>
+                <li data-role="guest"><a href="login.html">Connexion</a></li>
+                <li data-role="guest"><a href="register.html">Créer un compte</a></li>
+                <li data-role="logged" hidden><a href="order.html">Commander</a></li>
+                <li data-role="logged" hidden><a href="my-orders.html">Mes commandes</a></li>
+                <li data-role="logged" hidden><a href="account.html">Mon compte</a></li>
+                <li data-role="admin" hidden><a href="admin-products.html" aria-current="page">Produits</a></li>
+                <li data-role="admin" hidden><a href="admin-menus.html">Menus</a></li>
+                <li data-role="admin" hidden><a href="admin-closures.html">Fermetures</a></li>
+                <li data-role="admin" hidden><a href="admin-users.html">Comptes</a></li>
+                <li data-role="logged" hidden><button type="button" id="logout-button" class="nav-button">Déconnexion</button></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <h1>Gestion des produits</h1>
+
+        <section aria-labelledby="add-title">
+            <h2 id="add-title">Ajouter un produit</h2>
+
+            <form id="add-product-form" class="form">
+                <div class="form-field">
+                    <label for="product-name">Nom</label>
+                    <input type="text" id="product-name" name="product-name" required>
+                </div>
+
+                <!-- Saisie en euros (plus naturel) : le JS convertit en centimes pour l'API -->
+                <div class="form-field">
+                    <label for="product-price">Prix (€)</label>
+                    <input type="number" id="product-price" name="product-price" min="0" step="0.01" required>
+                </div>
+
+                <div class="form-field">
+                    <label for="product-stock">Stock</label>
+                    <input type="number" id="product-stock" name="product-stock" min="0" step="1" value="0" required>
+                </div>
+
+                <div class="form-field">
+                    <label><input type="checkbox" name="product-availability" checked> Disponible à la vente</label>
+                </div>
+
+                <p id="add-product-status" class="status" role="status"></p>
+
+                <button type="submit" class="button">Ajouter</button>
+            </form>
+        </section>
+
+        <section aria-labelledby="list-title">
+            <h2 id="list-title">Produits existants</h2>
+            <p id="products-status" class="status" role="status"></p>
+            <ul id="product-list" class="card-list"></ul>
+        </section>
+
+        <!-- Modèle d'un produit, cloné une fois par produit.
+             Pas d'attribut id ici : il serait dupliqué à chaque clone. Le <label> entoure
+             son champ, ce qui le relie au champ sans avoir besoin d'id. -->
+        <template id="product-template">
+            <li class="card">
+                <h3 class="card-title product-name"></h3>
+                <p class="card-price product-price"></p>
+
+                <form class="product-edit-form">
+                    <div class="form-field">
+                        <label>Stock <input type="number" name="stock" min="0" step="1" required></label>
+                    </div>
+                    <div class="form-field">
+                        <label><input type="checkbox" name="availability"> Disponible</label>
+                    </div>
+
+                    <p class="status product-status" role="status"></p>
+
+                    <button type="submit" class="button">Enregistrer</button>
+                    <button type="button" class="button delete-button">Supprimer</button>
+                </form>
+            </li>
+        </template>
+    </main>
+
+    <footer class="site-footer">
+        <p>Pol-eat-heck · commande à l'avance, paiement sur place</p>
+    </footer>
+</body>
+</html>
