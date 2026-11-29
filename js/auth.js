@@ -28,9 +28,14 @@ function isAdmin() {
     return user !== null && user.role === "admin";
 }
 
-function logout() {
+// Séparée de logout() : api.js l'utilise aussi quand le back refuse le token (401).
+function clearSession() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+}
+
+function logout() {
+    clearSession();
     window.location.href = "index.html";
 }
 
