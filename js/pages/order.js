@@ -122,6 +122,58 @@ async function loadClosures() {
     }
 }
 
+// "menu:M1" -> { id_menu: "M1" } ; "product:P1" -> { id_product: "P1" }.
+// Une commande porte un produit OU un menu, jamais les deux (CHECK de customer_order).
+function parseSelectedItem(value) {
+    const [type, id] = value.split(":");
+    return type === "menu" ? { id_menu: id } : { id_product: id };
+}
+
+function showOrderError(message) {
+    orderStatus.textContent = message;
+    orderStatus.classList.add("is-error");
+}
+
+function showOrderSuccess(order) {
+    orderStatus.classList.remove("is-error");
+    // Le nom vient de la réponse du back, pas du formulaire : on affiche ce qui a vraiment été enregistré
+    orderStatus.textContent = "Réservation n°" + order.id_order + " enregistrée : " + order.name
+        + ", à retirer le " + formatDate(order.pickup_date) + ".";
+}
+
+async function handleOrderSubmit(event) {
+    // Sans cela, le navigateur rechargerait la page et on perdrait tout
+    event.preventDefault();
+
+    const pickupDate = orderForm.elements["pickup-date"].value;
+    const selectedValue = orderForm.elements["order-item"].value;
+
+    // required bloque déjà le formulaire vide ; ce test protège si le HTML change
+    if (pickupDate === "" || selectedValue === "") {
+        showOrderError("Choisissez une date de retrait et un article.");
+        return;
+    }
+
+    const submitButton = orderForm.querySelector("button[type=submit]");
+
+    // État « chargement » : bouton désactivé pour éviter une double réservation par double clic
+    submitButton.disabled = true;
+    orderStatus.classList.remove("is-error");
+    orderStatus.textContent = "Réservation en cours…";
+
+    try {
+        const order = await createOrder(pickupDate, parseSelectedItem(selectedValue));
+        showOrderSuccess(order);
+        // On vide le formulaire pour qu'une nouvelle commande reparte de zéro
+        orderForm.reset();
+    } catch (error) {
+        // Ex. jour de fermeture, menu hors période, article devenu indisponible
+        showOrderError(error.message);
+    } finally {
+        submitButton.disabled = false;
+    }
+}
+
 function initOrderPage() {
     // window.location.href n'arrête pas le script : sans ce return, la page se chargerait quand même
     if (!isLoggedIn()) {
@@ -131,7 +183,9 @@ function initOrderPage() {
 
     setMinimumDate();
     loadOrderableItems();
+    
     loadClosures();
+    orderForm.addEventListener("submit", handleOrderSubmit);
 }
 
 initOrderPage();
