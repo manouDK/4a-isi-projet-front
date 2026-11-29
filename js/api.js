@@ -309,3 +309,25 @@ async function createOrder(pickupDate, item) {
         body: { pickup_date: pickupDate, ...item }
     });
 }
+
+// Historique fictif fixe : MOCK_ORDERS est vidé à chaque changement de page,
+// sans ces exemples la page « Mes commandes » serait toujours vide.
+// Un exemple par statut autorisé par le CHECK de customer_order.
+const MOCK_ORDER_HISTORY = [
+    { id_order: 101, order_date: "2026-11-20", pickup_date: "2026-11-23", unit_price: 750, status: "COLLECTED", id_product: null, id_menu: "M1", name: "Menu midi" },
+    { id_order: 102, order_date: "2026-11-21", pickup_date: "2026-11-24", unit_price: 350, status: "NO_SHOW", id_product: "P1", id_menu: null, name: "Sandwich jambon" },
+    { id_order: 103, order_date: "2026-11-25", pickup_date: "2026-11-27", unit_price: 520, status: "CANCELLED", id_product: "P2", id_menu: null, name: "Salade César" },
+    { id_order: 104, order_date: "2026-11-28", pickup_date: "2026-12-01", unit_price: 750, status: "RESERVED", id_product: null, id_menu: "M1", name: "Menu midi" }
+];
+
+// Route proposée GET /api/orders/me : à confirmer dans docs/API.md
+// "me" = l'utilisateur du token : impossible de lire les commandes d'un autre compte.
+// Réponse attendue (200) : liste des commandes, avec "name" (nom du produit ou du menu)
+// pour éviter au front un appel supplémentaire par commande.
+async function getMyOrders() {
+    if (USE_MOCK) {
+        // concat crée une nouvelle liste : les tableaux fictifs ne sont pas modifiés
+        return MOCK_ORDER_HISTORY.concat(MOCK_ORDERS);
+    }
+    return await request("/orders/me");
+}
