@@ -254,14 +254,17 @@ h3 {
     font-weight: bold;
 }
 
-.form-field input {
+/* select inclus : sinon la liste déroulante garde le petit style par défaut du navigateur */
+.form-field input,
+.form-field select {
     padding: 0.5rem;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
     font: inherit;
 }
 
-.form-field input:focus-visible {
+.form-field input:focus-visible,
+.form-field select:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 1px;
 }
