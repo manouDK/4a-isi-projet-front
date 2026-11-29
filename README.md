@@ -58,15 +58,21 @@ Tant que les routes du back ne sont pas prêtes, le front utilise des données f
 ```
 4a-isi-projet-front/
 ├── index.html           catalogue public (menus et produits)
+├── login.html           connexion
+├── register.html        création de compte (mot de passe généré affiché une fois)
+├── account.html         changement de mot de passe (connecté)
 ├── css/
 │   └── style.css        style commun à toutes les pages
 ├── js/
 │   ├── api.js           seul fichier qui appelle le back (+ données fictives)
 │   ├── auth.js          session : token, utilisateur connecté, rôle
 │   └── pages/
-│       └── index.js     affichage du catalogue
+│       ├── index.js     affichage du catalogue
+│       ├── login.js     envoi des identifiants, enregistrement de la session
+│       ├── register.js  création du compte, affichage unique du mot de passe
+│       └── account.js   changement de mot de passe
 ├── .gitattributes       fins de ligne LF
 └── README.md
 ```
 
-Chaque page `xxx.html` a son propre script `js/pages/xxx.js`. Les pages de connexion, de commande et d'administration seront ajoutées au fur et à mesure.
+Chaque page `xxx.html` a son propre script `js/pages/xxx.js`. Les pages de commande et d'administration seront ajoutées au fur et à mesure.
