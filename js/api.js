@@ -62,6 +62,15 @@ async function request(path, options = {}) {
         throw new Error("Impossible de contacter le serveur. Réessayez plus tard.");
     }
 
+    // 401 avec un token = token expiré ou invalide : sans ce cas, le menu afficherait
+    // encore « connecté » alors que le back refuse tout. Sans token (ex. mauvais identifiants
+    // à la connexion), c'est une erreur normale : on la laisse passer.
+    if (response.status === 401 && token !== null) {
+        clearSession();
+        window.location.href = "login.html";
+        throw new Error("Votre session a expiré. Reconnectez-vous.");
+    }
+
     if (!response.ok) {
         // Le contrat prévoit des erreurs au format {"detail": "message"}
         const body = await response.json().catch(() => null);
@@ -74,10 +83,6 @@ async function request(path, options = {}) {
         return null;
     }
     return await response.json();
-}
-
-async function getHealth() {
-    return await request("/health");
 }
 
 // Route supposée GET /api/products : à confirmer dans docs/API.md
@@ -174,7 +179,8 @@ async function registerUser(username, name) {
     });
 }
 
-// Imite les réponses du back : 401 si l'ancien mot de passe est faux, 422 si le nouveau est invalide.
+// Imite les réponses du back : 400 si l'ancien mot de passe est faux, 422 si le nouveau est invalide.
+// Pas 401 : request() déconnecte sur un 401, et une faute de frappe ne doit pas déconnecter.
 function mockChangePassword(oldPassword, newPassword) {
     // getCurrentUser() vient de auth.js : en mode fictif, on retrouve le compte par son nom
     const currentUser = getCurrentUser();
