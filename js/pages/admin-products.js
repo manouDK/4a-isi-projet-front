@@ -26,7 +26,71 @@ function createProductCard(product) {
     form.elements["stock"].value = product.stock;
     // En base, availability vaut 0 ou 1 ; une case à cocher attend true ou false
     form.elements["availability"].checked = product.availability === 1;
+
+    // Fonctions fléchées : chaque carte « se souvient » de son propre produit (fermeture / closure),
+    // pas besoin de stocker l'id dans le HTML
+    form.addEventListener("submit", (event) => handleEditSubmit(event, product.id_product));
+    form.querySelector(".delete-button").addEventListener("click", () => handleDelete(form, product));
     return card;
+}
+
+// Chaque carte a sa propre zone de message, pour savoir quel produit a réussi ou échoué.
+function showCardMessage(form, message, isError) {
+    const status = form.querySelector(".product-status");
+    status.textContent = message;
+    status.classList.toggle("is-error", isError);
+}
+
+// Désactive Enregistrer ET Supprimer : on ne supprime pas un produit en cours d'enregistrement.
+function setCardButtonsDisabled(form, isDisabled) {
+    for (const button of form.querySelectorAll("button")) {
+        button.disabled = isDisabled;
+    }
+}
+
+// PATCH : on n'envoie que les deux champs modifiables depuis la carte.
+async function handleEditSubmit(event, productId) {
+    event.preventDefault();
+    // currentTarget = le formulaire sur lequel l'écouteur est posé (celui de cette carte)
+    const form = event.currentTarget;
+
+    const fields = {
+        stock: form.elements["stock"].valueAsNumber,
+        availability: form.elements["availability"].checked ? 1 : 0
+    };
+
+    setCardButtonsDisabled(form, true);
+    showCardMessage(form, "Enregistrement…", false);
+
+    try {
+        await updateProduct(productId, fields);
+        showCardMessage(form, "Modifications enregistrées.", false);
+    } catch (error) {
+        // Ex. stock négatif (422) ou produit supprimé entre-temps (404)
+        showCardMessage(form, error.message, true);
+    } finally {
+        setCardButtonsDisabled(form, false);
+    }
+}
+
+async function handleDelete(form, product) {
+    // Suppression définitive : on demande confirmation (confirm renvoie true ou false)
+    if (!confirm("Supprimer définitivement « " + product.name + " » ?")) {
+        return;
+    }
+
+    setCardButtonsDisabled(form, true);
+    showCardMessage(form, "Suppression…", false);
+
+    try {
+        await deleteProduct(product.id_product);
+        // On recharge depuis l'API : la liste affichée reste identique à la base
+        await loadProducts();
+    } catch (error) {
+        // Ex. produit utilisé dans un menu (409)
+        showCardMessage(form, error.message, true);
+        setCardButtonsDisabled(form, false);
+    }
 }
 
 // Trois états : chargement, erreur, aucun produit.
