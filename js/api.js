@@ -331,3 +331,80 @@ async function getMyOrders() {
     }
     return await request("/orders/me");
 }
+
+// Imite le 422 du back : mêmes règles que les CHECK de la table product.
+// fields peut être partiel (PATCH) : on ne vérifie que les champs présents.
+function mockValidateProduct(fields) {
+    if (fields.name !== undefined && fields.name.trim() === "") {
+        throw new Error("Le nom du produit est obligatoire.");
+    }
+    if (fields.price !== undefined && !(Number.isInteger(fields.price) && fields.price >= 0)) {
+        throw new Error("Le prix doit être un nombre positif.");
+    }
+    if (fields.stock !== undefined && !(Number.isInteger(fields.stock) && fields.stock >= 0)) {
+        throw new Error("Le stock doit être un nombre entier positif.");
+    }
+    if (fields.availability !== undefined && fields.availability !== 0 && fields.availability !== 1) {
+        throw new Error("La disponibilité doit valoir 0 ou 1.");
+    }
+}
+
+// Renvoie le produit ou lève l'erreur 404 que renverrait le back.
+function mockFindProduct(productId) {
+    const product = MOCK_PRODUCTS.find((candidate) => candidate.id_product === productId);
+    if (product === undefined) {
+        throw new Error("Produit introuvable.");
+    }
+    return product;
+}
+
+// Compteur qui ne fait qu'augmenter : avec "P" + longueur de la liste, supprimer P2
+// puis créer un produit redonnerait P3, qui existe déjà.
+let mockNextProductNumber = MOCK_PRODUCTS.length + 1;
+
+// Route proposée POST /api/products (admin) : à confirmer dans docs/API.md
+// id_product est un TEXT sans AUTOINCREMENT : on propose que le back le génère,
+// le front n'envoie que les champs saisis. Réponse attendue (201) : le produit créé.
+async function createProduct(fields) {
+    if (USE_MOCK) {
+        mockValidateProduct(fields);
+        const product = { id_product: "P" + mockNextProductNumber, ...fields };
+        mockNextProductNumber++;
+        // Ajout en mémoire seulement : perdu au prochain rechargement de page
+        MOCK_PRODUCTS.push(product);
+        return product;
+    }
+    return await request("/products", { method: "POST", body: fields });
+}
+
+// Route proposée PATCH /api/products/{id} (admin) : à confirmer dans docs/API.md
+// PATCH = modification partielle : on n'envoie que ce qui change (ex. { stock: 5 }).
+// Réponse attendue (200) : le produit modifié.
+async function updateProduct(productId, fields) {
+    if (USE_MOCK) {
+        const product = mockFindProduct(productId);
+        mockValidateProduct(fields);
+        // Object.assign recopie les champs reçus dans le produit existant
+        return Object.assign(product, fields);
+    }
+    // encodeURIComponent : un identifiant avec un caractère spécial ne casse pas l'URL
+    return await request("/products/" + encodeURIComponent(productId), { method: "PATCH", body: fields });
+}
+
+// Route proposée DELETE /api/products/{id} (admin) : à confirmer dans docs/API.md
+// 409 si le produit est dans un menu : la clé étrangère de menu_product l'interdit.
+// Réponse attendue : 204 (pas de contenu).
+async function deleteProduct(productId) {
+    if (USE_MOCK) {
+        const product = mockFindProduct(productId);
+        const usedInMenu = MOCK_MENUS.some((menu) =>
+            menu.products.some((item) => item.id_product === productId)
+        );
+        if (usedInMenu) {
+            throw new Error("Ce produit fait partie d'un menu : retirez-le du menu d'abord, ou rendez-le indisponible.");
+        }
+        MOCK_PRODUCTS.splice(MOCK_PRODUCTS.indexOf(product), 1);
+        return null;
+    }
+    return await request("/products/" + encodeURIComponent(productId), { method: "DELETE" });
+}
