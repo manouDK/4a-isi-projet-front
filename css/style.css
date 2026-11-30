@@ -21,6 +21,12 @@
     box-sizing: border-box;
 }
 
+/* Sans !important, un "display: flex" (ex. .form) l'emporte sur l'attribut hidden
+   et l'élément reste visible alors que le JS l'a masqué. */
+[hidden] {
+    display: none !important;
+}
+
 /* Styles globaux */
 body {
     margin: 0;
@@ -208,4 +214,138 @@ h3 {
     .site-header {
         padding: var(--space) calc(var(--space) * 2);
     }
+}
+
+/* Bouton de déconnexion : même apparence que les liens du menu */
+.nav-button {
+    padding: 0.4rem 0.75rem;
+    border: 1px solid #ffffff;
+    border-radius: var(--radius);
+    background-color: transparent;
+    color: #ffffff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.nav-button:hover,
+.nav-button:focus-visible {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Formulaires */
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space);
+    max-width: 380px; /* un formulaire trop large est pénible à lire */
+    padding: var(--space);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background-color: var(--color-surface);
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.form-field label {
+    font-weight: bold;
+}
+
+/* select inclus : sinon la liste déroulante garde le petit style par défaut du navigateur */
+.form-field input,
+.form-field select {
+    padding: 0.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    font: inherit;
+}
+
+.form-field input:focus-visible,
+.form-field select:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+}
+
+.button {
+    padding: 0.6rem 1rem;
+    border: none;
+    border-radius: var(--radius);
+    background-color: var(--color-primary);
+    color: #ffffff;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+/* Bouton désactivé pendant l'envoi : évite un double clic */
+.button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* Encadré du mot de passe généré (register.html) : il ne doit pas passer inaperçu */
+.password-box {
+    max-width: 28rem;
+    padding: var(--space);
+    border: 2px solid var(--color-primary);
+    border-radius: var(--radius);
+    background-color: var(--color-primary-light);
+}
+
+.password-box h2 {
+    margin-top: 0;
+}
+
+/* Police à chasse fixe : chaque caractère est bien distinct, plus facile à recopier */
+.generated-password {
+    display: block;
+    padding: 0.75rem;
+    border: 1px dashed var(--color-primary);
+    border-radius: var(--radius);
+    background-color: var(--color-surface);
+    font-family: "Courier New", monospace;
+    font-size: 1.5rem;
+    letter-spacing: 0.1em;
+    text-align: center;
+    user-select: all;          /* un clic sélectionne tout le mot de passe */
+    overflow-wrap: anywhere;   /* évite de dépasser sur un écran de téléphone */
+}
+
+/* Groupe « Composition » (admin-menus.html) : même cadre que le reste du formulaire,
+   au lieu de la bordure grise par défaut du navigateur */
+fieldset.form-field {
+    margin: 0;
+    padding: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+}
+
+fieldset.form-field legend {
+    padding: 0 0.25rem;
+    font-weight: bold;
+}
+
+.composition-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Nom à gauche, quantité à droite : on lit la liste comme un tableau */
+.composition-list label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-weight: normal;
+}
+
+.composition-list input {
+    width: 5rem;
 }

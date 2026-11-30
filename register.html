@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pol-eat-heck - Créer un compte</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <script src="js/api.js" defer></script>
+    <script src="js/auth.js" defer></script>
+    <script src="js/pages/register.js" defer></script>
+</head>
+<body>
+    <header class="site-header">
+        <a href="index.html" class="logo">Pol-eat-heck</a>
+
+        <nav aria-label="Navigation principale">
+            <ul class="nav-links">
+                <li><a href="index.html">Catalogue</a></li>
+                <li data-role="guest"><a href="login.html">Connexion</a></li>
+                <li data-role="guest"><a href="register.html" aria-current="page">Créer un compte</a></li>
+                <li data-role="logged" hidden><a href="order.html">Commander</a></li>
+                <li data-role="logged" hidden><a href="my-orders.html">Mes commandes</a></li>
+                <li data-role="logged" hidden><a href="account.html">Mon compte</a></li>
+                <li data-role="admin" hidden><a href="admin-products.html">Produits</a></li>
+                <li data-role="admin" hidden><a href="admin-menus.html">Menus</a></li>
+                <li data-role="admin" hidden><a href="admin-closures.html">Fermetures</a></li>
+                <li data-role="admin" hidden><a href="admin-users.html">Comptes</a></li>
+                <li data-role="logged" hidden><button type="button" id="logout-button" class="nav-button">Déconnexion</button></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <h1>Créer un compte</h1>
+
+        <!-- Pas de champ mot de passe : il est généré par le back -->
+        <form id="register-form" class="form">
+            <div class="form-field">
+                <label for="username">Nom d'utilisateur</label>
+                <input type="text" id="username" name="username" autocomplete="username" required>
+            </div>
+
+            <!-- Obligatoire : colonne name NOT NULL dans la table user -->
+            <div class="form-field">
+                <label for="display-name">Nom affiché</label>
+                <input type="text" id="display-name" name="display-name" autocomplete="name" required>
+            </div>
+
+            <p id="register-status" class="status" role="status"></p>
+
+            <button type="submit" class="button">Créer mon compte</button>
+        </form>
+
+        <!-- Affichée une seule fois par le JS après la création ; rien n'est stocké -->
+        <section id="register-result" class="password-box" aria-live="polite" hidden>
+            <h2>Compte créé</h2>
+            <p>Nom d'utilisateur : <strong id="result-username"></strong></p>
+            <p>Votre mot de passe :</p>
+            <code id="result-password" class="generated-password"></code>
+            <p><strong>Notez-le maintenant :</strong> il ne sera plus jamais affiché.</p>
+            <a href="login.html" class="button">Se connecter</a>
+        </section>
+
+        <p id="login-hint">Déjà un compte ? <a href="login.html">Se connecter</a></p>
+    </main>
+
+    <footer class="site-footer">
+        <p>Pol-eat-heck · commande à l'avance, paiement sur place</p>
+    </footer>
+</body>
+</html>

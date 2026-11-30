@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pol-eat-heck - Mon compte</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <script src="js/api.js" defer></script>
+    <script src="js/auth.js" defer></script>
+    <script src="js/pages/account.js" defer></script>
+</head>
+<body>
+    <header class="site-header">
+        <a href="index.html" class="logo">Pol-eat-heck</a>
+
+        <nav aria-label="Navigation principale">
+            <ul class="nav-links">
+                <li><a href="index.html">Catalogue</a></li>
+                <li data-role="guest"><a href="login.html">Connexion</a></li>
+                <li data-role="guest"><a href="register.html">Créer un compte</a></li>
+                <li data-role="logged" hidden><a href="order.html">Commander</a></li>
+                <li data-role="logged" hidden><a href="my-orders.html">Mes commandes</a></li>
+                <li data-role="logged" hidden><a href="account.html" aria-current="page">Mon compte</a></li>
+                <li data-role="admin" hidden><a href="admin-products.html">Produits</a></li>
+                <li data-role="admin" hidden><a href="admin-menus.html">Menus</a></li>
+                <li data-role="admin" hidden><a href="admin-closures.html">Fermetures</a></li>
+                <li data-role="admin" hidden><a href="admin-users.html">Comptes</a></li>
+                <li data-role="logged" hidden><button type="button" id="logout-button" class="nav-button">Déconnexion</button></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <h1>Mon compte</h1>
+
+        <!-- Rempli par le JS avec textContent à partir de la session -->
+        <p>Connecté en tant que <strong id="account-username"></strong></p>
+
+        <h2>Changer mon mot de passe</h2>
+
+        <form id="password-form" class="form">
+            <div class="form-field">
+                <label for="old-password">Mot de passe actuel</label>
+                <input type="password" id="old-password" name="old-password" autocomplete="current-password" required>
+            </div>
+
+            <div class="form-field">
+                <label for="new-password">Nouveau mot de passe (8 caractères minimum)</label>
+                <input type="password" id="new-password" name="new-password" autocomplete="new-password" minlength="8" required>
+            </div>
+
+            <!-- Vérifiée seulement côté front : le back ne reçoit que le nouveau mot de passe -->
+            <div class="form-field">
+                <label for="confirm-password">Confirmer le nouveau mot de passe</label>
+                <input type="password" id="confirm-password" name="confirm-password" autocomplete="new-password" minlength="8" required>
+            </div>
+
+            <p id="password-status" class="status" role="status"></p>
+
+            <button type="submit" class="button">Changer le mot de passe</button>
+        </form>
+    </main>
+
+    <footer class="site-footer">
+        <p>Pol-eat-heck · commande à l'avance, paiement sur place</p>
+    </footer>
+</body>
+</html>
