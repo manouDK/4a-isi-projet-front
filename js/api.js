@@ -228,6 +228,48 @@ async function getClosures() {
     return await request("/closures");
 }
 
+// Même raison que pour les produits : un compteur évite de réutiliser un identifiant supprimé.
+let mockNextClosureNumber = MOCK_CLOSURES.length + 1;
+
+// Imite les réponses du back : 422 si la date manque, 409 si elle est déjà fermée
+// (closure_date est UNIQUE dans schema.sql).
+function mockCreateClosure(fields) {
+    if (fields.closure_date === "") {
+        throw new Error("Choisissez une date de fermeture.");
+    }
+    if (MOCK_CLOSURES.some((closure) => closure.closure_date === fields.closure_date)) {
+        throw new Error("Ce jour est déjà marqué comme fermé.");
+    }
+    const closure = { id_closure: "C" + mockNextClosureNumber, ...fields };
+    mockNextClosureNumber++;
+    MOCK_CLOSURES.push(closure);
+    return closure;
+}
+
+// Route proposée POST /api/closures (admin) : à confirmer dans docs/API.md
+// fields = { closure_date: "AAAA-MM-JJ", reason: "Inventaire" ou null }
+// Le back génère id_closure. Réponse attendue (201) : la fermeture créée.
+async function createClosure(fields) {
+    if (USE_MOCK) {
+        return mockCreateClosure(fields);
+    }
+    return await request("/closures", { method: "POST", body: fields });
+}
+
+// Route proposée DELETE /api/closures/{id} (admin) : à confirmer dans docs/API.md
+// Rouvre le restaurant ce jour-là. Réponse attendue : 204 (pas de contenu).
+async function deleteClosure(closureId) {
+    if (USE_MOCK) {
+        const closure = MOCK_CLOSURES.find((candidate) => candidate.id_closure === closureId);
+        if (closure === undefined) {
+            throw new Error("Fermeture introuvable.");
+        }
+        MOCK_CLOSURES.splice(MOCK_CLOSURES.indexOf(closure), 1);
+        return null;
+    }
+    return await request("/closures/" + encodeURIComponent(closureId), { method: "DELETE" });
+}
+
 // Commandes fictives créées pendant la visite (perdues au rechargement).
 const MOCK_ORDERS = [];
 
@@ -278,7 +320,8 @@ function mockCreateOrder(pickupDate, productId, menuId) {
     }
     const closure = MOCK_CLOSURES.find((candidate) => candidate.closure_date === pickupDate);
     if (closure !== undefined) {
-        throw new Error("Fermé ce jour-là (" + closure.reason + ").");
+        // reason est facultatif (NULL autorisé) : sans ce test, on afficherait « (null) »
+        throw new Error(closure.reason === null ? "Fermé ce jour-là." : "Fermé ce jour-là (" + closure.reason + ").");
     }
 
     const item = mockFindOrderable(pickupDate, productId, menuId);
