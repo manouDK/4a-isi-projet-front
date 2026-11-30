@@ -23,6 +23,9 @@ function createProductCard(product) {
 
     // Les champs sont pré-remplis avec les valeurs actuelles : l'admin ne modifie que ce qu'il veut
     const form = card.querySelector(".product-edit-form");
+    form.elements["name"].value = product.name;
+    // La base stocke des centimes (350), l'admin lit et saisit des euros (3.5)
+    form.elements["price"].value = product.price / 100;
     form.elements["stock"].value = product.stock;
     // En base, availability vaut 0 ou 1 ; une case à cocher attend true ou false
     form.elements["availability"].checked = product.availability === 1;
@@ -48,13 +51,15 @@ function setCardButtonsDisabled(form, isDisabled) {
     }
 }
 
-// PATCH : on n'envoie que les deux champs modifiables depuis la carte.
+// PATCH : on envoie les champs modifiables depuis la carte (le sujet demande de pouvoir modifier un produit).
 async function handleEditSubmit(event, productId) {
     event.preventDefault();
     // currentTarget = le formulaire sur lequel l'écouteur est posé (celui de cette carte)
     const form = event.currentTarget;
 
     const fields = {
+        name: form.elements["name"].value.trim(),
+        price: eurosToCents(form.elements["price"].valueAsNumber),
         stock: form.elements["stock"].valueAsNumber,
         availability: form.elements["availability"].checked ? 1 : 0
     };
@@ -63,10 +68,14 @@ async function handleEditSubmit(event, productId) {
     showCardMessage(form, "Enregistrement…", false);
 
     try {
-        await updateProduct(productId, fields);
+        const product = await updateProduct(productId, fields);
+        // closest remonte jusqu'à la carte : titre et prix affichés suivent la réponse du back
+        const card = form.closest(".card");
+        card.querySelector(".product-name").textContent = product.name;
+        card.querySelector(".product-price").textContent = formatPrice(product.price);
         showCardMessage(form, "Modifications enregistrées.", false);
     } catch (error) {
-        // Ex. stock négatif (422) ou produit supprimé entre-temps (404)
+        // Ex. nom vide, prix ou stock négatif (422), produit supprimé entre-temps (404)
         showCardMessage(form, error.message, true);
     } finally {
         setCardButtonsDisabled(form, false);
@@ -75,7 +84,9 @@ async function handleEditSubmit(event, productId) {
 
 async function handleDelete(form, product) {
     // Suppression définitive : on demande confirmation (confirm renvoie true ou false)
-    if (!confirm("Supprimer définitivement « " + product.name + " » ?")) {
+    // Nom lu sur la carte et non dans product : il a pu être modifié depuis le chargement
+    const currentName = form.closest(".card").querySelector(".product-name").textContent;
+    if (!confirm("Supprimer définitivement « " + currentName + " » ?")) {
         return;
     }
 
