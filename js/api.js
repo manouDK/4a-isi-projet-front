@@ -104,9 +104,9 @@ async function getMenus() {
 // Comptes fictifs pour tester les 3 cas : utilisateur, compte bloqué, administrateur.
 // Ce ne sont que des données de test : elles disparaîtront avec USE_MOCK = false.
 const MOCK_USERS = [
-    { username: "alice", password: "alice123", role: "user", blocked: false },
-    { username: "bob", password: "bob123", role: "user", blocked: true },
-    { username: "admin", password: "admin123", role: "admin", blocked: false }
+    { username: "alice", name: "Alice Martin", password: "alice123", role: "user", blocked: false },
+    { username: "bob", name: "Bob Durand", password: "bob123", role: "user", blocked: true },
+    { username: "admin", name: "Administrateur", password: "admin123", role: "admin", blocked: false }
 ];
 
 // Imite les réponses du back : 401 si identifiants faux, 403 si compte bloqué.
@@ -212,6 +212,37 @@ async function changePassword(oldPassword, newPassword) {
         method: "PATCH",
         body: { old_password: oldPassword, new_password: newPassword }
     });
+}
+
+// Convertit un compte fictif au format de la table standard_user : state 0 = actif, 1 = bloqué.
+// Le mot de passe n'est jamais renvoyé : le back ne doit pas l'exposer, même à un admin.
+function mockToPublicUser(user) {
+    return { username: user.username, name: user.name, state: user.blocked ? 1 : 0 };
+}
+
+// Route proposée GET /api/users (admin) : à confirmer dans docs/API.md
+// Seuls les utilisateurs standards : un administrateur ne peut pas être bloqué (pas de colonne state).
+// Réponse attendue (200) : [{ "username": "alice", "name": "Alice Martin", "state": 0 }, ...]
+async function getUsers() {
+    if (USE_MOCK) {
+        return MOCK_USERS.filter((user) => user.role === "user").map(mockToPublicUser);
+    }
+    return await request("/users");
+}
+
+// Route proposée PATCH /api/users/{username} (admin) : à confirmer dans docs/API.md
+// state = 1 pour bloquer, 0 pour débloquer. Un compte bloqué reçoit 403 à la connexion.
+// Réponse attendue (200) : le compte modifié, au même format que GET /api/users.
+async function setUserState(username, state) {
+    if (USE_MOCK) {
+        const user = MOCK_USERS.find((candidate) => candidate.username === username && candidate.role === "user");
+        if (user === undefined) {
+            throw new Error("Compte introuvable.");
+        }
+        user.blocked = state === 1;
+        return mockToPublicUser(user);
+    }
+    return await request("/users/" + encodeURIComponent(username), { method: "PATCH", body: { state: state } });
 }
 
 // Données fictives calquées sur la table "closure" de schema.sql.
