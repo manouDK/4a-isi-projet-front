@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pol-eat-heck - Comptes (admin)</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <script src="js/api.js" defer></script>
+    <script src="js/auth.js" defer></script>
+    <script src="js/pages/admin-users.js" defer></script>
+</head>
+<body>
+    <header class="site-header">
+        <a href="index.html" class="logo">Pol-eat-heck</a>
+
+        <nav aria-label="Navigation principale">
+            <ul class="nav-links">
+                <li><a href="index.html">Catalogue</a></li>
+                <li data-role="guest"><a href="login.html">Connexion</a></li>
+                <li data-role="guest"><a href="register.html">Créer un compte</a></li>
+                <li data-role="logged" hidden><a href="order.html">Commander</a></li>
+                <li data-role="logged" hidden><a href="my-orders.html">Mes commandes</a></li>
+                <li data-role="logged" hidden><a href="account.html">Mon compte</a></li>
+                <li data-role="admin" hidden><a href="admin-products.html">Produits</a></li>
+                <li data-role="admin" hidden><a href="admin-menus.html">Menus</a></li>
+                <li data-role="admin" hidden><a href="admin-closures.html">Fermetures</a></li>
+                <li data-role="admin" hidden><a href="admin-users.html" aria-current="page">Comptes</a></li>
+                <li data-role="logged" hidden><button type="button" id="logout-button" class="nav-button">Déconnexion</button></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <h1>Gestion des comptes</h1>
+
+        <!-- Pas de formulaire d'ajout : les comptes se créent via register.html,
+             et un compte administrateur uniquement en ligne de commande (sujet). -->
+        <section aria-labelledby="list-title">
+            <h2 id="list-title">Comptes utilisateurs</h2>
+            <p id="users-status" class="status" role="status"></p>
+            <ul id="user-list" class="card-list"></ul>
+        </section>
+
+        <!-- Modèle d'un compte. Le texte du bouton (Bloquer / Débloquer) dépend de l'état : il est mis par le JS. -->
+        <template id="user-template">
+            <li class="card">
+                <h3 class="card-title user-name"></h3>
+                <p class="user-username"></p>
+                <p class="card-availability user-state"></p>
+
+                <p class="status user-status" role="status"></p>
+
+                <button type="button" class="button state-button"></button>
+            </li>
+        </template>
+    </main>
+
+    <footer class="site-footer">
+        <p>Pol-eat-heck · commande à l'avance, paiement sur place</p>
+    </footer>
+</body>
+</html>
