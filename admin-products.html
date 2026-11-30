@@ -81,6 +81,13 @@
 
                 <form class="product-edit-form">
                     <div class="form-field">
+                        <label>Nom <input type="text" name="name" required></label>
+                    </div>
+                    <!-- Saisie en euros, comme dans le formulaire d'ajout -->
+                    <div class="form-field">
+                        <label>Prix (€) <input type="number" name="price" min="0" step="0.01" required></label>
+                    </div>
+                    <div class="form-field">
                         <label>Stock <input type="number" name="stock" min="0" step="1" required></label>
                     </div>
                     <div class="form-field">
