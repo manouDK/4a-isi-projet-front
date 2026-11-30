@@ -61,7 +61,68 @@ function createMenuCard(menu) {
     form.elements["end"].value = menu.end_date === null ? "" : menu.end_date;
     form.elements["availability"].checked = menu.availability === 1;
 
+    // Fonctions fléchées : chaque carte « se souvient » de son propre menu (fermeture / closure)
+    form.addEventListener("submit", (event) => handleEditSubmit(event, menu.id_menu));
+    form.querySelector(".delete-button").addEventListener("click", () => handleDelete(form, menu));
+
     return card;
+}
+
+// Désactive Enregistrer ET Supprimer : on ne supprime pas un menu en cours d'enregistrement.
+function setCardButtonsDisabled(form, isDisabled) {
+    for (const button of form.querySelectorAll("button")) {
+        button.disabled = isDisabled;
+    }
+}
+
+// PATCH : disponibilité et période, les deux réglages demandés par le sujet (jour, semaine).
+async function handleEditSubmit(event, menuId) {
+    event.preventDefault();
+    // currentTarget = le formulaire sur lequel l'écouteur est posé (celui de cette carte)
+    const form = event.currentTarget;
+    const status = form.querySelector(".menu-status");
+
+    const fields = {
+        availability: form.elements["availability"].checked ? 1 : 0,
+        start_date: dateOrNull(form.elements["start"].value),
+        end_date: dateOrNull(form.elements["end"].value)
+    };
+
+    setCardButtonsDisabled(form, true);
+    showStatus(status, "Enregistrement…", false);
+
+    try {
+        const menu = await updateMenu(menuId, fields);
+        // closest remonte jusqu'à la carte : on met à jour la période affichée avec la réponse du back
+        form.closest(".card").querySelector(".menu-dates").textContent = formatPeriod(menu);
+        showStatus(status, "Modifications enregistrées.", false);
+    } catch (error) {
+        // Ex. fin avant début (422) ou menu supprimé entre-temps (404)
+        showStatus(status, error.message, true);
+    } finally {
+        setCardButtonsDisabled(form, false);
+    }
+}
+
+async function handleDelete(form, menu) {
+    // Suppression définitive : on demande confirmation (confirm renvoie true ou false)
+    if (!confirm("Supprimer définitivement « " + menu.name + " » ?")) {
+        return;
+    }
+
+    const status = form.querySelector(".menu-status");
+    setCardButtonsDisabled(form, true);
+    showStatus(status, "Suppression…", false);
+
+    try {
+        await deleteMenu(menu.id_menu);
+        // On recharge depuis l'API : la liste affichée reste identique à la base
+        await loadMenus();
+    } catch (error) {
+        // Ex. menu déjà commandé (409)
+        showStatus(status, error.message, true);
+        setCardButtonsDisabled(form, false);
+    }
 }
 
 // Trois états : chargement, erreur, aucun menu.
