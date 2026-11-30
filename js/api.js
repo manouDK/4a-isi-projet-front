@@ -408,3 +408,101 @@ async function deleteProduct(productId) {
     }
     return await request("/products/" + encodeURIComponent(productId), { method: "DELETE" });
 }
+
+// Imite le 422 du back : mêmes règles que les CHECK de la table menu.
+// On reçoit le menu complet (après fusion pour un PATCH), car la règle sur les dates
+// porte sur deux champs à la fois : vérifier start_date seul ne suffirait pas.
+function mockValidateMenu(menu) {
+    if (menu.name.trim() === "") {
+        throw new Error("Le nom du menu est obligatoire.");
+    }
+    if (!(Number.isInteger(menu.price) && menu.price >= 0)) {
+        throw new Error("Le prix doit être un nombre positif.");
+    }
+    if (menu.availability !== 0 && menu.availability !== 1) {
+        throw new Error("La disponibilité doit valoir 0 ou 1.");
+    }
+    // Soit aucune date (menu permanent), soit les deux dans le bon ordre
+    if ((menu.start_date === null) !== (menu.end_date === null)) {
+        throw new Error("Indiquez la date de début et la date de fin, ou aucune des deux.");
+    }
+    if (menu.start_date !== null && menu.start_date > menu.end_date) {
+        throw new Error("La date de fin doit être après la date de début.");
+    }
+}
+
+// Vérifie la composition (table menu_product) et ajoute le nom de chaque produit,
+// comme le ferait le back dans sa réponse.
+function mockBuildMenuProducts(items) {
+    if (items.length === 0) {
+        throw new Error("Un menu doit contenir au moins un produit.");
+    }
+    return items.map((item) => {
+        const product = mockFindProduct(item.id_product);
+        if (!(Number.isInteger(item.quantity) && item.quantity > 0)) {
+            throw new Error("La quantité doit être un nombre entier supérieur à 0.");
+        }
+        return { id_product: item.id_product, name: product.name, quantity: item.quantity };
+    });
+}
+
+// Renvoie le menu ou lève l'erreur 404 que renverrait le back.
+function mockFindMenu(menuId) {
+    const menu = MOCK_MENUS.find((candidate) => candidate.id_menu === menuId);
+    if (menu === undefined) {
+        throw new Error("Menu introuvable.");
+    }
+    return menu;
+}
+
+// Même raison que mockNextProductNumber : un compteur évite de réutiliser un identifiant.
+let mockNextMenuNumber = MOCK_MENUS.length + 1;
+
+// Route proposée POST /api/menus (admin) : à confirmer dans docs/API.md
+// fields = { name, price, availability, start_date, end_date, products: [{ id_product, quantity }] }
+// Dates à null = menu permanent. Le back crée la ligne menu puis les lignes menu_product.
+// Réponse attendue (201) : le menu créé, au même format que GET /api/menus.
+async function createMenu(fields) {
+    if (USE_MOCK) {
+        mockValidateMenu(fields);
+        const menu = {
+            id_menu: "M" + mockNextMenuNumber,
+            ...fields,
+            products: mockBuildMenuProducts(fields.products)
+        };
+        mockNextMenuNumber++;
+        MOCK_MENUS.push(menu);
+        return menu;
+    }
+    return await request("/menus", { method: "POST", body: fields });
+}
+
+// Route proposée PATCH /api/menus/{id} (admin) : à confirmer dans docs/API.md
+// Sert à la disponibilité : { availability: 0 } ou une période { start_date, end_date }.
+// Réponse attendue (200) : le menu modifié.
+async function updateMenu(menuId, fields) {
+    if (USE_MOCK) {
+        const menu = mockFindMenu(menuId);
+        // On valide le résultat avant de modifier : en cas d'erreur, le menu reste intact
+        mockValidateMenu({ ...menu, ...fields });
+        return Object.assign(menu, fields);
+    }
+    return await request("/menus/" + encodeURIComponent(menuId), { method: "PATCH", body: fields });
+}
+
+// Route proposée DELETE /api/menus/{id} (admin) : à confirmer dans docs/API.md
+// 409 si des commandes utilisent ce menu : la clé étrangère de customer_order l'interdit.
+// Les lignes menu_product du menu sont supprimées par le back avec lui.
+// Réponse attendue : 204 (pas de contenu).
+async function deleteMenu(menuId) {
+    if (USE_MOCK) {
+        const menu = mockFindMenu(menuId);
+        const ordered = MOCK_ORDER_HISTORY.concat(MOCK_ORDERS).some((order) => order.id_menu === menuId);
+        if (ordered) {
+            throw new Error("Ce menu a déjà été commandé : rendez-le indisponible plutôt que de le supprimer.");
+        }
+        MOCK_MENUS.splice(MOCK_MENUS.indexOf(menu), 1);
+        return null;
+    }
+    return await request("/menus/" + encodeURIComponent(menuId), { method: "DELETE" });
+}
